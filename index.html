@@ -106,7 +106,7 @@
             </div>
             <div>
                 <h1 class="text-xl font-semibold text-lm-text tracking-tight">Financial Analyzer</h1>
-                <p class="text-xs text-lm-text-secondary">Balance Sheet Insights</p>
+                <p class="text-xs text-lm-text-secondary">Balance Sheet Insights (Flash Lite)</p>
             </div>
         </div>
         <div class="flex items-center gap-4">
@@ -136,10 +136,10 @@
                 
                 <!-- File Upload Zone -->
                 <div id="upload-zone" class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center cursor-pointer hover:bg-gray-50 hover:border-lm-primary transition-colors flex flex-col items-center justify-center relative overflow-hidden group">
-                    <input type="file" id="file-upload" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" accept="image/*,.txt,.csv,.json">
+                    <input type="file" id="file-upload" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" accept="image/*,.txt,.csv,.json,.pdf">
                     <i class="fas fa-cloud-upload-alt text-2xl text-lm-primary mb-2 group-hover:scale-110 transition-transform"></i>
                     <p class="text-sm font-medium text-gray-700">Upload Balance Sheet</p>
-                    <p class="text-xs text-gray-500 mt-1">Image, TXT, or CSV</p>
+                    <p class="text-xs text-gray-500 mt-1">Image, PDF, TXT, or CSV</p>
                 </div>
 
                 <!-- Preview Area (Hidden by default) -->
@@ -223,7 +223,7 @@ Revenue: 800000</textarea>
                 <!-- Loading Overlay -->
                 <div id="loading-overlay" class="absolute inset-0 bg-white/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden">
                     <div class="loader mb-4"></div>
-                    <p class="text-sm font-medium text-gray-800" id="loading-text">Analyzing using Gemini...</p>
+                    <p class="text-sm font-medium text-gray-800" id="loading-text">Analyzing using Gemini Flash Lite...</p>
                     <p class="text-xs text-gray-500 mt-2">Extracting key financial metrics and building visualization</p>
                 </div>
 
@@ -288,7 +288,7 @@ Revenue: 800000</textarea>
         document.addEventListener('DOMContentLoaded', () => {
             // --- State & DOM Elements ---
             const state = {
-                fileContext: null, // { type: 'text'|'image', content: base64/text, mimeType: '' }
+                fileContext: null, // { type: 'text'|'image'|'pdf', content: base64/text, mimeType: '' }
                 parsedInput: {},
                 ratios: {},
                 chatHistory: [] // To keep context for chat
@@ -403,6 +403,12 @@ Revenue: 800000</textarea>
                     elements.imagePreview.src = `data:${file.type};base64,${b64}`;
                     elements.imagePreview.classList.remove('hidden');
                     elements.textPreview.classList.add('hidden');
+                } else if (file.type === 'application/pdf') {
+                    const b64 = await fileToBase64(file);
+                    state.fileContext = { type: 'pdf', content: b64, mimeType: 'application/pdf' };
+                    elements.textPreview.innerText = "PDF Document Loaded: " + file.name + "\n\nReady for analysis.";
+                    elements.textPreview.classList.remove('hidden');
+                    elements.imagePreview.classList.add('hidden');
                 } else {
                     const text = await fileToText(file);
                     state.fileContext = { type: 'text', content: text, mimeType: 'text/plain' };
@@ -429,7 +435,8 @@ Revenue: 800000</textarea>
                     throw new Error("Missing API Key");
                 }
 
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                // Updated Model Endpoint: Using gemini-2.5-flash-lite
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`;
                 let parts = [];
 
                 // Use the provided context (for chat) or the current state (for analysis)
@@ -437,7 +444,7 @@ Revenue: 800000</textarea>
 
                 // Add document context if available
                 if (docContext) {
-                    if (docContext.type === 'image') {
+                    if (docContext.type === 'image' || docContext.type === 'pdf') {
                         parts.push({ inlineData: { mimeType: docContext.mimeType, data: docContext.content } });
                     } else if (docContext.type === 'text') {
                         parts.push({ text: "Document Context:\n" + docContext.content + "\n\n" });
@@ -515,7 +522,7 @@ Revenue: 800000</textarea>
                         Do not include markdown blocks, just raw JSON.
                     `;
                     
-                    elements.loadingText.innerText = "Extracting data with Gemini...";
+                    elements.loadingText.innerText = "Extracting data with Gemini Flash Lite...";
                     let responseText = await callGemini(extractPrompt, true);
                     
                     // Clean up markdown if AI includes it despite instructions
@@ -535,7 +542,7 @@ Revenue: 800000</textarea>
                     generateReport(ratios, parsed);
                     
                     // Add initial context to chat
-                    addChatMessage('system', "I've analyzed the document and generated the mind map and report. Feel free to ask me questions like 'Why is my liquidity at risk?' or 'What does the debt-to-equity ratio mean for my company?'");
+                    addChatMessage('system', "I've analyzed the document using Gemini 2.5 Flash Lite and generated the mind map and report. Feel free to ask me questions like 'Why is my liquidity at risk?' or 'What does the debt-to-equity ratio mean for my company?'");
 
                 } catch (error) {
                     console.error("Extraction Failed:", error);
