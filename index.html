@@ -327,6 +327,19 @@ Revenue: 800000</textarea>
 
             let g, zoom;
 
+            // --- Safe Fetch Helper (Bypasses hijacking / proxy parameter leaks on Vercel) ---
+            let safeFetch = window.fetch;
+            try {
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                document.body.appendChild(iframe);
+                if (iframe.contentWindow && iframe.contentWindow.fetch) {
+                    safeFetch = iframe.contentWindow.fetch.bind(iframe.contentWindow);
+                }
+            } catch (e) {
+                console.warn("Could not retrieve un-hijacked native fetch. Falling back to default fetch.", e);
+            }
+
             // --- Utility Functions ---
 
             function showToast(message, type = 'info') {
@@ -435,7 +448,7 @@ Revenue: 800000</textarea>
                     throw new Error("Missing API Key");
                 }
 
-                // Updated Model Endpoint: Using gemini-2.5-flash-lite
+                // Explicit URL creation to prevent any automatic query parameter appending by third-party proxies
                 const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`;
                 let parts = [];
 
@@ -468,7 +481,8 @@ Revenue: 800000</textarea>
                 }
 
                 try {
-                    const response = await fetch(url, {
+                    // Using safeFetch (derived from native iframe clean context) to bypass query-parameter-binding hijackers
+                    const response = await safeFetch(url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
